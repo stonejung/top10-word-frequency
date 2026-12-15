@@ -65,8 +65,11 @@ for (const name of readdirSync(inDir)) {
       d = buf[i] - 97;
     } while (d >= 0 && d <= 25);
     if (len <= 4) {
-      if (direct[key] === 0) touched.push(key);
-      direct[key]++;
+      // One read of the slot: first sight records the key for the
+      // final scan, every sight stores the bumped count back.
+      const prev = direct[key];
+      if (prev === 0) touched.push(key);
+      direct[key] = prev + 1;
     } else if (len <= 10) {
       const lo = key % 4294967296;
       let h = Math.imul((lo | 0) ^ ((key - lo) / 4294967296 | 0), 2654435761);
@@ -128,8 +131,11 @@ for (const name of readdirSync(inDir)) {
     if (bk.length > 10) { bk.length = 10; bc.length = 10; bp.length = 10; }
   }
   for (let t = 0; t < slots.length; t++) {
-    const key = keys[slots[t]];
-    const c = cnts[slots[t]];
+    // Cache the slot index: this scan runs once per distinct
+    // 5..10-letter word, tens of thousands on the large tests.
+    const s = slots[t];
+    const key = keys[s];
+    const c = cnts[s];
     if (bk.length === 10 && c < bc[9]) continue;
     let len = 10;
     if (key < 28697814) len = 5;
